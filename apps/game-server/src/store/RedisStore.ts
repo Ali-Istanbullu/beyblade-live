@@ -1,0 +1,68 @@
+import { Redis } from "ioredis";
+import {
+  CONFIG_KEY,
+  DEFAULT_CONFIG,
+  ROUND_SNAPSHOT_KEY,
+  SIMULATOR_CHANNEL,
+  roundScoreKey,
+  roundUsersKey,
+  type GameConfig,
+  type LeaderboardEntry,
+  type SimulatorCommand,
+  type Team,
+} from "@beyblade/shared";
+import type { EngineSnapshot, ScoreDelta } from "../engine/GameEngine.js";
+
+export class RedisStore {
+  constructor(private readonly redis: Redis) {}
+
+  async loadConfig(): Promise<GameConfig> {
+    const raw = await this.redis.get(CONFIG_KEY);
+    return { ...DEFAULT_CONFIG, ...(raw ? (JSON.parse(raw) as Partial<GameConfig>) : {}) };
+  }
+
+  async saveConfig(config: GameConfig): Promise<void> {
+    await this.redis.set(CONFIG_KEY, JSON.stringify(config));
+  }
+
+  async loadSnapshot(): Promise<EngineSnapshot | null> {
+    const raw = await this.redis.get(ROUND_SNAPSHOT_KEY);
+    return raw ? (JSON.parse(raw) as EngineSnapshot) : null;
+  }
+
+  async saveSnapshot(snapshot: EngineSnapshot): Promise<void> {
+    await this.redis.set(ROUND_SNAPSHOT_KEY, JSON.stringify(snapshot));
+  }
+
+  /** G11: canlı lider tablosu sorted set'te tutulur. */
+  async addScore(roundId: string, delta: ScoreDelta): Promise<void> {
+    await this.redis
+      .multi()
+      .zincrby(roundScoreKey(roundId), delta.points, delta.userId)
+      .hset(roundUsersKey(roundId), delta.userId, JSON.stringify({ nickname: delta.nickname, team: delta.team }))
+      .exec();
+  }
+
+  /** limit verilmezse turun tüm katılımcıları (tur sonunda PostgreSQL'e yazmak için). */
+  async topScores(roundId: string, limit?: number): Promise<LeaderboardEntry[]> {
+    const stop = limit === undefined ? -1 : limit - 1;
+    const flat = await this.redis.zrevrange(roundScoreKey(roundId), 0, stop, "WITHSCORES");
+    if (flat.length === 0) return [];
+
+    const ids: string[] = [];
+    const points: number[] = [];
+    for (let i = 0; i < flat.length; i += 2) {
+      ids.push(flat[i]!);
+      points.push(Number(flat[i + 1]));
+    }
+    const infos = await this.redis.hmget(roundUsersKey(roundId), ...ids);
+    return ids.map((userId, i) => {
+      const info = infos[i] ? (JSON.parse(infos[i]!) as { nickname: string; team: Team }) : null;
+      return { userId, nickname: info?.nickname ?? userId, team: info?.team ?? "red", points: points[i]! };
+    });
+  }
+
+  async publishSimulatorCommand(command: SimulatorCommand): Promise<void> {
+    await this.redis.publish(SIMULATOR_CHANNEL, JSON.stringify(command));
+  }
+}
