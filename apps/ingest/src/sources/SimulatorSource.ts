@@ -22,6 +22,8 @@ export class SimulatorSource implements EventSource {
   readonly name = "simulator";
   private subscriber: Redis | null = null;
   private autoTimer: NodeJS.Timeout | null = null;
+  /** Kimin hangi takımı en son yazdığı; takım yazısı yalnızca değişince gönderilir. */
+  private readonly lastTeam = new Map<string, "red" | "blue">();
 
   constructor(private readonly redisUrl: string) {}
 
@@ -56,7 +58,10 @@ export class SimulatorSource implements EventSource {
         await emit(this.chat(command.nickname, command.text));
         break;
       case "gift":
-        if (command.team) {
+        // Gerçek yayında hediye yorum sayılmaz. İzleyici takımını bir kez yazar; simülatör de
+        // takım yazısını yalnızca bu kişi için takım ilk kez seçiliyor ya da değişiyorsa gönderir.
+        if (command.team && this.lastTeam.get(command.nickname) !== command.team) {
+          this.lastTeam.set(command.nickname, command.team);
           await emit(this.chat(command.nickname, command.team === "red" ? "kırmızı" : "mavi"));
         }
         await emit(this.gift(command.nickname, 0, command.giftName, command.diamondCount, command.count));
