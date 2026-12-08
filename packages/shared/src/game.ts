@@ -20,6 +20,8 @@ export interface GameState {
   status: RoundStatus;
   /** Turun biteceği an (epoch ms); tur yoksa null. */
   endsAt: number | null;
+  /** Tur bittiyse yeni turun başlayacağı an (K21); otomatik başlatma kapalıysa null. */
+  nextRoundAt: number | null;
   teams: Record<Team, TeamState>;
 }
 
@@ -46,3 +48,9 @@ export interface RoundResult {
   winner: Team | null;
   finalSpeeds: Record<Team, number>;
 }
+
+/** K22: overlay'deki lider tablosunda gösterilen kişi sayısı. */
+export const LEADERBOARD_SIZE = 5;
+
+/** K21: tur bitince sonuç ekranının kalma süresi. */
+export const INTERMISSION_SEC = 20;
