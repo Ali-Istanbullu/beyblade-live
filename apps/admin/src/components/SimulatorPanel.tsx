@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { REAL_GIFTS, type SimulatorCommand, type Team } from "@beyblade/shared";
+import { giftUnitGain, REAL_GIFTS, type GameConfig, type SimulatorCommand, type Team } from "@beyblade/shared";
 import { api } from "../api.js";
 import { Button, Card, ErrorText, inputClass } from "./ui.js";
 
 /** M13: sahte hediye ve yorum gönderir. Yalnızca ingest EVENT_SOURCE=simulator iken etkisi olur. */
-export function SimulatorPanel() {
+export function SimulatorPanel({ config }: { config: GameConfig | null }) {
   const [nickname, setNickname] = useState("test_ali");
   const [team, setTeam] = useState<Team | "">("red");
   const [count, setCount] = useState(1);
@@ -69,6 +69,11 @@ export function SimulatorPanel() {
         {REAL_GIFTS.map((g) => (
           <Button key={g.giftName} variant={team === "blue" ? "blue" : team === "red" ? "red" : "ghost"} onClick={() => sendGift(g.giftName, g.diamondCount)}>
             {g.label} · {g.diamondCount.toLocaleString("tr-TR")} 💎
+            {config && (
+              <span className="ml-1 opacity-80">
+                → +{Math.min(giftUnitGain(config, g.giftName, g.diamondCount), config.perGiftCap).toLocaleString("tr-TR")} hız
+              </span>
+            )}
           </Button>
         ))}
       </div>

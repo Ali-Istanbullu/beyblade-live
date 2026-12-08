@@ -6,7 +6,7 @@ import { useGameSocket } from "./useGameSocket.js";
 
 /** A2: tek sayfa — Tur, Ayarlar, Simülatör alt alta; sağda overlay önizlemesi (A3). */
 export function App() {
-  const { connected, state, leaderboard } = useGameSocket();
+  const { connected, state, leaderboard, config } = useGameSocket();
   return (
     <div className="mx-auto max-w-6xl p-6">
       <h1 className="mb-6 text-2xl font-black tracking-wide">
@@ -16,7 +16,7 @@ export function App() {
         <main className="flex flex-1 flex-col gap-6">
           <RoundPanel state={state} leaderboard={leaderboard} connected={connected} />
           <ConfigPanel />
-          <SimulatorPanel />
+          <SimulatorPanel config={config} />
         </main>
         <aside className="shrink-0">
           <OverlayPreview />

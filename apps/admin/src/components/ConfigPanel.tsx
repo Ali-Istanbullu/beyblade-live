@@ -3,7 +3,7 @@ import type { GameConfig } from "@beyblade/shared";
 import { api } from "../api.js";
 import { Button, Card, ErrorText, inputClass } from "./ui.js";
 
-type NumericKey = Exclude<keyof GameConfig, "autoStartNextRound">;
+type NumericKey = Exclude<keyof GameConfig, "autoStartNextRound" | "giftOverrides">;
 
 /** G12: admin panelinden yönetilen değerler, Türkçe açıklamalarıyla. */
 const FIELDS: { key: NumericKey; label: string; help: string; step?: number }[] = [
