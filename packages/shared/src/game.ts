@@ -25,6 +25,7 @@ export interface GameState {
   teams: Record<Team, TeamState>;
 }
 
+/** K24: kişi+takım başına bir satır; takım değiştiren biri iki satırda görünebilir. */
 export interface LeaderboardEntry {
   userId: string;
   nickname: string;

@@ -65,6 +65,7 @@ export class GameServer {
 
   async updateConfig(config: GameConfig): Promise<GameConfig> {
     this.currentConfig = config;
+    this.io.emit("config", config);
     await this.store.saveConfig(config);
     await this.rounds.logConfig(config);
     return config;

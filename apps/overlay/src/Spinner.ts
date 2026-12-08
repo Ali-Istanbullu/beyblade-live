@@ -1,108 +1,157 @@
 import { Container, Graphics } from "pixi.js";
 import type { Team } from "@beyblade/shared";
-import { TEAM_COLOR, TEAM_DARK, spinRate, tierOf } from "./theme.js";
+import { effectsFor, hsv, levelOf, palette, paletteBand } from "./levels.js";
 import { Particles } from "./Particles.js";
+import { spinRate } from "./theme.js";
 
-const RADIUS = 150;
+export const BASE_RADIUS = 100;
 const BLADES = 4;
 const TRAIL_COUNT = 3;
 
-/** O3: kodla çizilmiş özgün dönen topaç. Hız kademesine göre parlar, kıvılcım ve alev saçar (O4). */
+/**
+ * O3 + G16: kodla çizilmiş özgün topaç. Seviye yükseldikçe rengi değişir, parlar,
+ * kıvılcım ve alev saçar, alevler gökkuşağına döner, şok dalgası yayar.
+ * Konumu fizik belirler (physics.ts); bu sınıf yalnızca görünüşten sorumlu.
+ */
 export class Spinner extends Container {
-  private readonly body = new Container();
-  private readonly trails: Container[] = [];
   private readonly glow = new Graphics();
+  private readonly shock = new Graphics();
+  private readonly trails: Container[] = [];
+  private readonly body = new Container();
   private readonly particles: Particles;
   private speed = 0;
-  private tier: 0 | 1 | 2 | 3 = 0;
+  private level = 0;
+  private band = -1;
   private time = 0;
+  private shakeTime = 0;
+  private shakeAmp = 0;
+  private shockPhase = 0;
+  /** Final animasyonu için: 1 normal dönüş, 0 durmuş. */
+  spinFactor = 1;
+  /** 0 dik, 1 tamamen yatmış (V4: berabere devrilme). */
+  tilt = 0;
 
-  constructor(private readonly team: Team) {
+  /** Seviye atladığında çağrılır (main'de yazı ve patlama efekti için). */
+  onLevelUp: ((level: number) => void) | null = null;
+
+  constructor(readonly team: Team) {
     super();
-    this.particles = new Particles(TEAM_COLOR[team]);
-
-    this.addChild(this.glow);
+    this.particles = new Particles();
+    this.addChild(this.shock, this.glow);
     for (let i = 0; i < TRAIL_COUNT; i++) {
-      const trail = drawTop(team);
-      trail.alpha = 0;
-      this.trails.push(trail);
-      this.addChild(trail);
+      const t = new Container();
+      t.alpha = 0;
+      this.trails.push(t);
+      this.addChild(t);
     }
-    this.body.addChild(drawTop(team));
-    this.addChild(this.body);
-    this.addChild(this.particles);
+    this.addChild(this.body, this.particles);
+    this.redraw();
+  }
+
+  get radius(): number {
+    return BASE_RADIUS * effectsFor(this.level).scale;
   }
 
   setSpeed(speed: number): void {
     this.speed = speed;
-    this.tier = tierOf(speed);
+    const level = levelOf(speed);
+    if (level > this.level) this.onLevelUp?.(level);
+    this.level = level;
+    if (paletteBand(level) !== this.band) this.redraw();
+  }
+
+  /** G18: çarpışmada sarsılma. */
+  shake(amount: number): void {
+    this.shakeTime = 0.35;
+    this.shakeAmp = Math.min(Math.max(this.shakeAmp, amount / 60), 22);
   }
 
   update(dtSec: number): void {
     this.time += dtSec;
-    const rate = spinRate(this.speed);
+    const fx = effectsFor(this.level);
+    const rate = spinRate(this.speed) * this.spinFactor;
     this.body.rotation += rate * dtSec;
 
-    // Hareket izi: hızlandıkça arkada kalan soluk kopyalar belirginleşir.
-    const trailAlpha = Math.min(rate / 45, 1) * 0.35;
+    const trailAlpha = Math.min(rate / 38, 1) * 0.35;
     this.trails.forEach((t, i) => {
       t.rotation = this.body.rotation - (i + 1) * 0.12 * Math.min(rate / 10, 1);
       t.alpha = trailAlpha / (i + 1);
     });
 
-    // Hafif sallanma: topaç hızlandıkça daha sabit durur.
-    const wobble = 6 / (1 + this.speed / 50);
-    this.body.x = Math.sin(this.time * 7) * wobble;
-    this.body.y = Math.cos(this.time * 5) * wobble;
+    // Sarsıntı + hafif yalpalama (yavaşladıkça artar).
+    this.shakeTime = Math.max(this.shakeTime - dtSec, 0);
+    const shake = this.shakeTime > 0 ? this.shakeAmp * (this.shakeTime / 0.35) : 0;
+    const wobble = 4 / (1 + this.speed / 50) + (1 - this.spinFactor) * 10;
+    this.body.x = Math.sin(this.time * 7) * wobble + (Math.random() - 0.5) * shake;
+    this.body.y = Math.cos(this.time * 5) * wobble + (Math.random() - 0.5) * shake;
 
-    this.drawGlow();
-    if (this.tier >= 2) this.particles.emitSparks(RADIUS, dtSec, this.tier === 3 ? 40 : 18);
-    if (this.tier === 3) this.particles.emitFlames(RADIUS, dtSec, 60);
+    const s = fx.scale;
+    this.body.scale.set(s, s * (1 - this.tilt * 0.55));
+    this.trails.forEach((t) => t.scale.set(s, s * (1 - this.tilt * 0.55)));
+    this.body.tint = fx.rainbowBody ? hsv((this.time * 0.25) % 1, 0.35, 1) : 0xffffff;
+
+    const r = this.radius;
+    const active = this.spinFactor > 0.3;
+    this.drawGlow(fx.glowLayers, r);
+    this.drawShock(fx.shockwave && active, r, dtSec);
+    if (active && fx.sparksPerSec > 0) this.particles.emitSparks(r, dtSec, fx.sparksPerSec);
+    if (active && fx.flamesPerSec > 0) {
+      const color = fx.rainbowFlames ? () => hsv(Math.random(), 1, 1) : undefined;
+      this.particles.emitFlames(r, dtSec, fx.flamesPerSec, palette(this.team, this.level).main, color);
+    }
     this.particles.update(dtSec);
   }
 
-  private drawGlow(): void {
+  private drawGlow(layers: number, r: number): void {
     this.glow.clear();
-    if (this.tier === 0) return;
+    if (layers === 0 || this.spinFactor < 0.3) return;
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 6);
-    const color = this.tier === 3 ? 0xffa21f : TEAM_COLOR[this.team];
-    for (let i = 0; i < 4; i++) {
+    const color = palette(this.team, this.level).main;
+    for (let i = 0; i < layers; i++) {
       this.glow
-        .circle(0, 0, RADIUS + 18 + i * 14 + pulse * 8)
-        .stroke({ width: 10, color, alpha: (0.28 - i * 0.06) * (0.6 + 0.4 * pulse) });
+        .circle(0, 0, r + 14 + i * 12 + pulse * 6)
+        .stroke({ width: 9, color, alpha: (0.3 - i * 0.04) * (0.6 + 0.4 * pulse) });
+    }
+  }
+
+  private drawShock(on: boolean, r: number, dt: number): void {
+    this.shock.clear();
+    if (!on) return;
+    this.shockPhase = (this.shockPhase + dt / 1.2) % 1;
+    const rr = r + this.shockPhase * 220;
+    this.shock.circle(0, 0, rr).stroke({ width: 8, color: 0xffffff, alpha: 0.5 * (1 - this.shockPhase) });
+  }
+
+  private redraw(): void {
+    this.band = paletteBand(this.level);
+    const { main, dark } = palette(this.team, this.level);
+    this.body.removeChildren().forEach((c) => c.destroy());
+    this.body.addChild(drawTop(main, dark));
+    for (const t of this.trails) {
+      t.removeChildren().forEach((c) => c.destroy());
+      t.addChild(drawTop(main, dark));
     }
   }
 }
 
-function drawTop(team: Team): Container {
-  const c = new Container();
-  const main = TEAM_COLOR[team];
-  const dark = TEAM_DARK[team];
+function drawTop(main: number, dark: number): Graphics {
+  const R = BASE_RADIUS;
   const g = new Graphics();
-
-  // Dış halka
-  g.circle(0, 0, RADIUS).fill({ color: dark });
-  g.circle(0, 0, RADIUS).stroke({ width: 6, color: 0xffffff, alpha: 0.25 });
-
-  // Kanatlar
+  g.circle(0, 0, R).fill({ color: dark });
+  g.circle(0, 0, R).stroke({ width: 5, color: 0xffffff, alpha: 0.25 });
   for (let i = 0; i < BLADES; i++) {
     const a = (i / BLADES) * Math.PI * 2;
     const pts: number[] = [];
-    for (const [r, da] of [[RADIUS * 0.45, -0.35], [RADIUS * 1.08, -0.05], [RADIUS * 0.98, 0.32], [RADIUS * 0.5, 0.42]] as const) {
+    for (const [r, da] of [[R * 0.45, -0.35], [R * 1.08, -0.05], [R * 0.98, 0.32], [R * 0.5, 0.42]] as const) {
       pts.push(Math.cos(a + da) * r, Math.sin(a + da) * r);
     }
     g.poly(pts).fill({ color: main });
     g.poly(pts).stroke({ width: 3, color: 0xffffff, alpha: 0.5 });
   }
-
-  // Orta disk ve göbek
-  g.circle(0, 0, RADIUS * 0.5).fill({ color: 0x1a1d24 });
-  g.circle(0, 0, RADIUS * 0.5).stroke({ width: 5, color: main });
-  g.circle(0, 0, RADIUS * 0.22).fill({ color: main });
-  g.circle(0, 0, RADIUS * 0.1).fill({ color: 0xffffff });
-  // Dönüşü belli eden işaret
-  g.rect(-6, -RADIUS * 0.46, 12, RADIUS * 0.2).fill({ color: 0xffffff, alpha: 0.85 });
-
-  c.addChild(g);
-  return c;
+  g.circle(0, 0, R * 0.5).fill({ color: 0x1a1d24 });
+  g.circle(0, 0, R * 0.5).stroke({ width: 4, color: main });
+  g.circle(0, 0, R * 0.22).fill({ color: main });
+  g.circle(0, 0, R * 0.1).fill({ color: 0xffffff });
+  g.rect(-5, -R * 0.46, 10, R * 0.2).fill({ color: 0xffffff, alpha: 0.85 });
+  return g;
 }

@@ -54,6 +54,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 
 io.on("connection", (socket) => {
   socket.emit("state", game.state());
+  socket.emit("config", game.config());
   void game.leaderboard().then((entries) => socket.emit("leaderboard", entries));
 });
 

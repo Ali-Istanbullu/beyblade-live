@@ -1,8 +1,8 @@
 import { Container, Graphics } from "pixi.js";
 import { HEIGHT, WIDTH } from "./theme.js";
 
-export const ARENA_Y = 760;
-export const ARENA_R = 470;
+export const ARENA_Y = 840; // arena küçülmedi (Y1); alt kenarı ≈1270, chat alanının hemen üstü
+export const ARENA_R = 430;
 
 /** O5: dolu arka plan ve arena çanağı. */
 export class Background extends Container {

@@ -150,6 +150,18 @@ describe("GameEngine", () => {
     expect(e.handle(gift("u1", 1), 100_000, config)?.score.team).toBe("blue");
   });
 
+  it("takım değiştirince eski katkı eski takımda kalır (K24)", () => {
+    const e = running();
+    e.handle(chat("u1", "kırmızı"), 0, config);
+    e.handle(gift("u1", 100), 0, config);
+    const switched = e.handle(chat("u1", "mavi"), 20_000, config);
+    expect(switched?.score.team).toBe("blue");
+    expect(e.state().teams.red.speed).toBe(101);
+    expect(e.state().teams.blue.speed).toBe(1);
+    const teams = e.snapshot().contributors.map(([, c]) => c.team).sort();
+    expect(teams).toEqual(["blue", "red"]);
+  });
+
   it("tur dışında gelen olay puan vermez ama takım seçimini kaydeder", () => {
     const e = new GameEngine();
     expect(e.handle(chat("u1", "mavi"), 0, config)).toBeNull();

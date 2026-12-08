@@ -34,12 +34,16 @@ export class RedisStore {
     await this.redis.set(ROUND_SNAPSHOT_KEY, JSON.stringify(snapshot));
   }
 
-  /** G11: canlı lider tablosu sorted set'te tutulur. */
+  /**
+   * G11: canlı lider tablosu sorted set'te tutulur.
+   * K24: üye anahtarı kişi+takım; takım değiştiren kişinin her takımdaki katkısı ayrı satırdır.
+   */
   async addScore(roundId: string, delta: ScoreDelta): Promise<void> {
+    const member = `${delta.userId}|${delta.team}`;
     await this.redis
       .multi()
-      .zincrby(roundScoreKey(roundId), delta.points, delta.userId)
-      .hset(roundUsersKey(roundId), delta.userId, JSON.stringify({ nickname: delta.nickname, team: delta.team }))
+      .zincrby(roundScoreKey(roundId), delta.points, member)
+      .hset(roundUsersKey(roundId), member, JSON.stringify({ userId: delta.userId, nickname: delta.nickname, team: delta.team }))
       .exec();
   }
 
@@ -49,16 +53,17 @@ export class RedisStore {
     const flat = await this.redis.zrevrange(roundScoreKey(roundId), 0, stop, "WITHSCORES");
     if (flat.length === 0) return [];
 
-    const ids: string[] = [];
+    const members: string[] = [];
     const points: number[] = [];
     for (let i = 0; i < flat.length; i += 2) {
-      ids.push(flat[i]!);
+      members.push(flat[i]!);
       points.push(Number(flat[i + 1]));
     }
-    const infos = await this.redis.hmget(roundUsersKey(roundId), ...ids);
-    return ids.map((userId, i) => {
-      const info = infos[i] ? (JSON.parse(infos[i]!) as { nickname: string; team: Team }) : null;
-      return { userId, nickname: info?.nickname ?? userId, team: info?.team ?? "red", points: points[i]! };
+    const infos = await this.redis.hmget(roundUsersKey(roundId), ...members);
+    return members.map((member, i) => {
+      const info = infos[i] ? (JSON.parse(infos[i]!) as { userId: string; nickname: string; team: Team }) : null;
+      const [userId = member, team = "red"] = member.split("|") as [string, Team];
+      return { userId: info?.userId ?? userId, nickname: info?.nickname ?? userId, team: info?.team ?? team, points: points[i]! };
     });
   }
 

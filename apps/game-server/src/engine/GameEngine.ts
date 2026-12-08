@@ -27,7 +27,7 @@ export interface EngineSnapshot {
   /** K20: takım seçimi turlar arasında korunur. */
   userTeams: [string, Team][];
   lastCommentAt: [string, number][];
-  /** Bu turda katkı yapanlar (M21 için takım başı sayı). */
+  /** Bu turda katkı yapanlar, kişi+takım bazında (M21 için takım başı sayı, K24). */
   contributors: [string, Contributor][];
 }
 
@@ -184,11 +184,12 @@ export class GameEngine {
     this.speeds[team] += gain;
 
     // F3: katkı puanı = takıma kazandırılan hız.
-    const c = this.contributors.get(userId) ?? { nickname, team, points: 0 };
+    // K24: katkı yapıldığı takımda kalır; takım değiştirmek eski katkıyı taşımaz.
+    const key = `${userId}|${team}`;
+    const c = this.contributors.get(key) ?? { nickname, team, points: 0 };
     c.nickname = nickname;
-    c.team = team;
     c.points += gain;
-    this.contributors.set(userId, c);
+    this.contributors.set(key, c);
 
     return {
       score: { userId, nickname, team, points: gain },

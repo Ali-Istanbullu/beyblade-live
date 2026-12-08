@@ -1,0 +1,14 @@
+import { WIDTH } from "./theme.js";
+
+/**
+ * Y1: TikTok'ta üstte profil/takip satırı, altta üçte birde canlı yorumlar var.
+ * Önemli her şey yukarıda; alttaki üçte bir (y > ~1280) chat'e bırakılır, oraya yalnızca
+ * sağa yaslı kısa bildirimler düşer (yorumlar soldan akar).
+ */
+export const TOP = 118; // üstteki profil satırının altı
+export const SIDE_BOX = { w: 270, h: 286, y: TOP };
+export const LEFT_BOX_X = 16;
+export const RIGHT_BOX_X = WIDTH - 16 - SIDE_BOX.w;
+export const CENTER_W = WIDTH - 2 * (SIDE_BOX.w + 32);
+export const BARS_Y = 290;
+export const HIGHLIGHTS_Y = 1300;

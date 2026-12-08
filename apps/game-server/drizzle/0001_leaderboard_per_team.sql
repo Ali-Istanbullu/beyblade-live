@@ -1,0 +1,2 @@
+ALTER TABLE "round_scores" DROP CONSTRAINT "round_scores_round_id_user_id_pk";--> statement-breakpoint
+ALTER TABLE "round_scores" ADD CONSTRAINT "round_scores_round_id_user_id_team_pk" PRIMARY KEY("round_id","user_id","team");

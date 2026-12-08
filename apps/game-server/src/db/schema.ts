@@ -34,7 +34,7 @@ export const roundScores = pgTable(
     points: doublePrecision("points").notNull(),
     rank: integer("rank").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.roundId, t.userId] })],
+  (t) => [primaryKey({ columns: [t.roundId, t.userId, t.team] })], // K24
 );
 
 export const configHistory = pgTable("config_history", {
