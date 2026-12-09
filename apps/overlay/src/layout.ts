@@ -6,7 +6,8 @@ import { WIDTH } from "./theme.js";
  * sağa yaslı kısa bildirimler düşer (yorumlar soldan akar).
  */
 export const TOP = 118; // üstteki profil satırının altı
-export const SIDE_BOX = { w: 270, h: 286, y: TOP };
+/** Yazılar okunur olsun diye büyütüldü; köşeler arenanın dairesine taşmaz. */
+export const SIDE_BOX = { w: 300, h: 360, y: TOP, rows: 6, rowH: 40 };
 export const LEFT_BOX_X = 16;
 export const RIGHT_BOX_X = WIDTH - 16 - SIDE_BOX.w;
 export const CENTER_W = WIDTH - 2 * (SIDE_BOX.w + 32);

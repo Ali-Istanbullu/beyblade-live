@@ -5,7 +5,7 @@ import { FONT, TEAM_COLOR, WIDTH } from "./theme.js";
 /** O6: aynı anda en fazla 5 bildirim, her biri 4 saniye. Y1: sağa yaslı, chat soldan aktığı için. */
 const MAX_VISIBLE = 5;
 const LIFETIME_SEC = 4;
-const ROW_H = 48;
+const ROW_H = 58;
 const FADE_SEC = 0.4;
 
 interface Card {
@@ -23,16 +23,16 @@ export class Highlights extends Container {
     const what = h.kind === "gift" ? `${h.giftName ?? "Hediye"}` : "yorum";
     const text = new Text({
       text: `${name}  +${Math.round(h.gain).toLocaleString("tr-TR")}  ·  ${what}`,
-      style: { fontFamily: FONT, fontSize: 27, fontWeight: "800", fill: 0xffffff },
+      style: { fontFamily: FONT, fontSize: 34, fontWeight: "800", fill: 0xffffff },
     });
     text.anchor.set(0.5);
-    const w = text.width + 90;
+    const w = text.width + 100;
     const bg = new Graphics()
-      .roundRect(-w / 2, -20, w, 40, 20)
-      .fill({ color: 0x000000, alpha: 0.6 })
-      .roundRect(-w / 2, -20, w, 40, 20)
+      .roundRect(-w / 2, -25, w, 50, 25)
+      .fill({ color: 0x000000, alpha: 0.65 })
+      .roundRect(-w / 2, -25, w, 50, 25)
       .stroke({ width: 4, color: TEAM_COLOR[h.team] });
-    const dot = new Graphics().circle(-w / 2 + 28, 0, 10).fill({ color: TEAM_COLOR[h.team] });
+    const dot = new Graphics().circle(-w / 2 + 30, 0, 12).fill({ color: TEAM_COLOR[h.team] });
     text.x = 16;
     view.addChild(bg, dot, text);
     view.x = WIDTH - 16 - w / 2;
