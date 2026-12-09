@@ -20,6 +20,9 @@ export function validateConfig(input: unknown): string | null {
   }
   if ((c.roundDurationSec as number) < 10) return "roundDurationSec en az 10 olmalı";
   if (typeof c.autoStartNextRound !== "boolean") return "autoStartNextRound true/false olmalı";
+  const o = c.giftOverrides;
+  if (typeof o !== "object" || o === null || Array.isArray(o)) return "giftOverrides bir nesne olmalı";
+  for (const [name, v] of Object.entries(o)) if (!isNonNegative(v)) return `giftOverrides.${name} geçersiz`;
   return null;
 }
 

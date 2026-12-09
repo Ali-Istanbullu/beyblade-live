@@ -1,4 +1,5 @@
 import {
+  giftUnitGain,
   INTERMISSION_SEC,
   TEAMS,
   type GameConfig,
@@ -121,8 +122,8 @@ export class GameEngine {
 
     // G4: takım seçmemiş kişinin hediyesi geride olan takıma gider.
     const team = this.userTeams.get(event.userId) ?? this.trailingTeam();
-    // F1: artış = min(tabanArtış × elmas × adet, hediye başına üst sınır)
-    const gain = Math.min(config.baseGain * event.diamondCount * event.count, config.perGiftCap);
+    // F1: artış = min(tabanArtış × elmas × adet, hediye başına üst sınır); Gül gibi istisnalar giftOverrides'tan.
+    const gain = Math.min(giftUnitGain(config, event.giftName, event.diamondCount) * event.count, config.perGiftCap);
     return this.apply(event.userId, event.nickname, team, gain, { kind: "gift", giftName: event.giftName });
   }
 

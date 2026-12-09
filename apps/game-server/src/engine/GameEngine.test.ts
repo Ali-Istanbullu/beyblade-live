@@ -64,6 +64,13 @@ describe("GameEngine", () => {
     expect(e.state().teams.blue.speed).toBe(1 + 15);
   });
 
+  it("Gül formül yerine sabit +2 verir, yorumdan (+1) fazla", () => {
+    const e = running();
+    e.handle(chat("u1", "mavi"), 0, config);
+    const rose = { ...gift("u1", 1, 3), giftName: "Rose" };
+    expect(e.handle(rose, 0, config)?.score.points).toBe(6);
+  });
+
   it("tek hediye üst sınırı aşamaz (G5)", () => {
     const e = running();
     e.handle(chat("u1", "kırmızı"), 0, config);

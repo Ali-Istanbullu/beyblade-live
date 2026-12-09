@@ -17,6 +17,16 @@ export interface GameConfig {
   roundDurationSec: number;
   /** S13b: tur bitince yenisi kendiliğinden başlasın mı. */
   autoStartNextRound: boolean;
+  /**
+   * Formül yerine sabit değer verilen hediyeler: hediye adı → tek adetin hız artışı.
+   * Gül yorumla (+1) aynı olmasın diye +2 (üst sınır yine uygulanır).
+   */
+  giftOverrides: Record<string, number>;
+}
+
+/** Tek adet hediyenin hız artışı (F1 + giftOverrides), üst sınır uygulanmadan. */
+export function giftUnitGain(config: GameConfig, giftName: string, diamondCount: number): number {
+  return config.giftOverrides[giftName] ?? config.baseGain * diamondCount;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -27,4 +37,5 @@ export const DEFAULT_CONFIG: GameConfig = {
   commentCooldownMs: 10_000,
   roundDurationSec: 600,
   autoStartNextRound: true,
+  giftOverrides: { Rose: 2 },
 };
