@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { giftUnitGain, REAL_GIFTS, type GameConfig, type SimulatorCommand, type Team } from "@beyblade/shared";
 import { api } from "../api.js";
 import { Button, Card, ErrorText, inputClass } from "./ui.js";
 
-/** M13: sahte hediye ve yorum gönderir. Yalnızca ingest EVENT_SOURCE=simulator iken etkisi olur. */
+const STATUS_POLL_MS = 5000;
+
+/** M13: sahte hediye ve yorum gönderir. Canlı modda (ingest --tiktok) kapalıdır; gerçek izleyicilere sahte katkı gösterilmez. */
 export function SimulatorPanel({ config }: { config: GameConfig | null }) {
+  const [available, setAvailable] = useState<boolean | null>(null);
   const [nickname, setNickname] = useState("test_ali");
   const [team, setTeam] = useState<Team | "">("red");
   const [count, setCount] = useState(1);
@@ -12,6 +15,17 @@ export function SimulatorPanel({ config }: { config: GameConfig | null }) {
   const [chat, setChat] = useState("");
   const [auto, setAuto] = useState({ enabled: false, eventsPerSecond: 5 });
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const check = () =>
+      api.simulatorStatus().then(
+        (s) => setAvailable(s.available),
+        () => setAvailable(null),
+      );
+    void check();
+    const timer = setInterval(check, STATUS_POLL_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   const send = async (command: SimulatorCommand) => {
     setError(null);
@@ -38,8 +52,18 @@ export function SimulatorPanel({ config }: { config: GameConfig | null }) {
   return (
     <Card
       title="Simülatör"
-      right={<span className="text-xs text-slate-500">ingest'te EVENT_SOURCE=simulator olmalı</span>}
+      right={
+        <span className={`text-xs ${available === false ? "font-semibold text-amber-400" : "text-slate-500"}`}>
+          {available === false ? "Canlı modda kapalı" : available ? "Açık (npm run dev)" : "Durum bilinmiyor"}
+        </span>
+      }
     >
+      {available === false && (
+        <p className="mb-4 rounded-lg bg-amber-950/60 px-3 py-2 text-sm text-amber-300">
+          Oyun <code>npm run live</code> ile çalışıyor. Gerçek izleyicilere sahte hediye gösterilmesin diye simülatör kapalı; denemek için <code>npm run dev</code> kullan.
+        </p>
+      )}
+      <fieldset disabled={available === false} className="disabled:opacity-40">
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block">
           <span className="text-sm font-semibold">Kullanıcı adı</span>
@@ -119,6 +143,7 @@ export function SimulatorPanel({ config }: { config: GameConfig | null }) {
           <Button variant="primary" onClick={() => toggleAuto(true)}>Başlat</Button>
         )}
       </div>
+      </fieldset>
       <ErrorText message={error} />
     </Card>
   );

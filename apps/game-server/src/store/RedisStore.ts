@@ -67,7 +67,14 @@ export class RedisStore {
     });
   }
 
-  async publishSimulatorCommand(command: SimulatorCommand): Promise<void> {
-    await this.redis.publish(SIMULATOR_CHANNEL, JSON.stringify(command));
+  /** Komutu alan dinleyici sayısını döndürür; 0 ise ingest simülatör modunda değildir. */
+  async publishSimulatorCommand(command: SimulatorCommand): Promise<number> {
+    return this.redis.publish(SIMULATOR_CHANNEL, JSON.stringify(command));
+  }
+
+  /** Simülatör kanalını dinleyen var mı? `npm run live` (ingest --tiktok) iken yoktur. */
+  async simulatorListening(): Promise<boolean> {
+    const [, count] = (await this.redis.pubsub("NUMSUB", SIMULATOR_CHANNEL)) as [string, number];
+    return Number(count) > 0;
   }
 }

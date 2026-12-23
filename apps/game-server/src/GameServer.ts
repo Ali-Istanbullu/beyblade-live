@@ -90,8 +90,13 @@ export class GameServer {
     return roundId ? this.store.topScores(roundId, LEADERBOARD_SIZE) : [];
   }
 
-  async sendSimulatorCommand(command: SimulatorCommand): Promise<void> {
-    await this.store.publishSimulatorCommand(command);
+  /** false: komutu dinleyen yok (canlı mod); sahte katkı gerçek izleyicilere gösterilmez. */
+  async sendSimulatorCommand(command: SimulatorCommand): Promise<boolean> {
+    return (await this.store.publishSimulatorCommand(command)) > 0;
+  }
+
+  simulatorAvailable(): Promise<boolean> {
+    return this.store.simulatorListening();
   }
 
   /** Stream'den gelen her olay. */

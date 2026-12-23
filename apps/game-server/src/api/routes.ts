@@ -48,13 +48,20 @@ export function createRoutes(server: GameServer): Router {
     res.json(await server.leaderboard());
   }));
 
+  r.get("/simulator", wrap(async (_req, res) => {
+    res.json({ available: await server.simulatorAvailable() });
+  }));
+
   r.post("/simulator", wrap(async (req, res) => {
     const error = validateSimulatorCommand(req.body);
     if (error) {
       res.status(400).json({ error });
       return;
     }
-    await server.sendSimulatorCommand(req.body as SimulatorCommand);
+    if (!(await server.sendSimulatorCommand(req.body as SimulatorCommand))) {
+      res.status(409).json({ error: "Simülatör kapalı: canlı modda (npm run live) sahte katkı gönderilemez" });
+      return;
+    }
     res.status(202).json({ ok: true });
   }));
 

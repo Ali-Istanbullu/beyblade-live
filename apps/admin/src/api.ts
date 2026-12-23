@@ -20,4 +20,5 @@ export const api = {
   startRound: () => request<GameState>("POST", "/round/start"),
   stopRound: () => request<GameState>("POST", "/round/stop"),
   simulate: (command: SimulatorCommand) => request<{ ok: true }>("POST", "/simulator", command),
+  simulatorStatus: () => request<{ available: boolean }>("GET", "/simulator"),
 };
