@@ -14,6 +14,11 @@ import { StreamConsumer } from "./store/StreamConsumer.js";
 
 /** Admin (Vite) ve overlay yerel geliştirme sunucularından gelen isteklere izin verilir. */
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+/** M24a: ev ağındaki telefon overlay'i açabilsin (yalnızca Socket.IO, yalnızca özel ağ adresleri). */
+const LAN_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
+
+const isLoopback = (addr: string | undefined): boolean =>
+  addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
 
 const { db, pool } = createDb(env.databaseUrl);
 await runMigrations(db);
@@ -38,11 +43,16 @@ app.use((req, res, next) => {
   }
   next();
 });
+// M24a: ayar, tur ve simülatör uçları yalnızca bu bilgisayardan; ağdan gelen istek reddedilir.
+app.use("/api", (req, res, next) => {
+  if (isLoopback(req.socket.remoteAddress)) return next();
+  res.status(403).json({ error: "Admin işlemleri yalnızca oyunun çalıştığı bilgisayardan yapılabilir" });
+});
 app.use(express.json({ limit: "16kb" }));
 
 const httpServer = createServer(app);
 const io = new SocketServer<ClientToServerEvents, ServerToClientEvents>(httpServer, {
-  cors: { origin: LOCAL_ORIGIN },
+  cors: { origin: LAN_ORIGIN },
 });
 
 const game = await GameServer.create(store, rounds, eventLog, io);
@@ -63,7 +73,7 @@ await consumer.start((event) => game.handleEvent(event));
 game.start();
 
 httpServer.listen(env.port, env.host, () => {
-  console.log(`[game-server] http://${env.host}:${env.port} dinleniyor`);
+  console.log(`[game-server] ${env.host}:${env.port} dinleniyor (REST yalnızca bu bilgisayardan)`);
 });
 
 let shuttingDown = false;

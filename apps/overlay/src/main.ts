@@ -22,6 +22,11 @@ const app = new Application();
 await app.init({ width: WIDTH, height: HEIGHT, background: 0x0d0f1a, antialias: true });
 document.body.appendChild(app.canvas);
 
+// Telefonda adres çubuğu yayında görünmesin: ekrana bir kez dokununca tam ekran.
+document.addEventListener("pointerdown", () => {
+  if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => {});
+});
+
 const header = new Header();
 const spinners: Record<Team, Spinner> = { red: new Spinner("red"), blue: new Spinner("blue") };
 const physics = new ArenaPhysics(WIDTH / 2, ARENA_Y, ARENA_R);
