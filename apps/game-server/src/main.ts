@@ -66,7 +66,11 @@ httpServer.listen(env.port, env.host, () => {
   console.log(`[game-server] http://${env.host}:${env.port} dinleniyor`);
 });
 
+let shuttingDown = false;
+
 async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return; // Ctrl+C bazen hem SIGINT hem SIGTERM gönderir
+  shuttingDown = true;
   console.log(`[game-server] ${signal} alındı, kapanıyor`);
   consumer.stop();
   await game.stop();

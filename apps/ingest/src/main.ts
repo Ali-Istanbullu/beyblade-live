@@ -18,7 +18,11 @@ await source.start(async (event) => {
 });
 console.log(`[ingest] kaynak: ${source.name}`);
 
+let shuttingDown = false;
+
 async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return; // Ctrl+C bazen hem SIGINT hem SIGTERM gönderir
+  shuttingDown = true;
   console.log(`[ingest] ${signal} alındı, kapanıyor`);
   await source.stop();
   await publisher.close();
