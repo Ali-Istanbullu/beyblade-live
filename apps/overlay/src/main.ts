@@ -11,6 +11,7 @@ import { IdlePrompt } from "./IdlePrompt.js";
 import { HIGHLIGHTS_Y } from "./layout.js";
 import { Leaderboard } from "./Leaderboard.js";
 import { levelOf, palette } from "./levels.js";
+import { Music } from "./Music.js";
 import { Particles } from "./Particles.js";
 import { ArenaPhysics } from "./physics.js";
 import { ResultBanner } from "./ResultBanner.js";
@@ -25,9 +26,22 @@ const app = new Application();
 await app.init({ width: WIDTH, height: HEIGHT, background: 0x0d0f1a, antialias: true });
 document.body.appendChild(app.canvas);
 
-// Telefonda adres çubuğu yayında görünmesin: ekrana bir kez dokununca tam ekran.
+const music = new Music();
+
+// D5: tek dokunuş yalnızca müziği açar (tarayıcı dokunuşsuz ses çaldırmaz).
+// Çift dokunuş tam ekranı açar/kapatır; isteğe bağlı, çünkü TikTok çökmeleri tam ekranla aynı anda görüldü.
+const DOUBLE_TAP_MS = 350;
+let lastTap = 0;
 document.addEventListener("pointerdown", () => {
-  if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => {});
+  music.unlock();
+  const now = Date.now();
+  if (now - lastTap < DOUBLE_TAP_MS) {
+    lastTap = 0;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void document.documentElement.requestFullscreen?.().catch(() => {});
+    return;
+  }
+  lastTap = now;
 });
 
 const header = new Header();
@@ -67,7 +81,7 @@ offline.anchor.set(0.5, 0);
 offline.position.set(WIDTH / 2, 8);
 
 app.stage.addChild(
-  new Background(), header, bars, strip, giftTable, leaderboard, world, idle, highlights, banner, announcement, offline,
+  new Background(), header, bars, strip, giftTable, leaderboard, world, idle, highlights, banner, announcement, music.hint, offline,
 );
 
 for (const team of TEAMS) {
@@ -100,6 +114,7 @@ socket.on("state", (s) => (state = s));
 socket.on("leaderboard", (e) => (entries = e));
 socket.on("config", (c) => (config = c));
 socket.on("presentation", (p) => {
+  music.apply(p.music);
   // Şerit boş kalmasın: döngünün ilk turunu beklemeden listedeki ilk kayan mesajla başla.
   const first = p.messages.find((m) => m.style === "ticker");
   if (first && !strip.visible) strip.show(first.text);

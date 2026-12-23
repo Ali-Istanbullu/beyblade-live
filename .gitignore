@@ -1,3 +1,7 @@
 node_modules/
 dist/
 .env
+
+# Yayın müziği her bilgisayarda ayrıca konur (telif/lisans dosyaları repoya girmez)
+apps/overlay/public/music/*
+!apps/overlay/public/music/README.md
