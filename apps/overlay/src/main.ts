@@ -7,6 +7,7 @@ import { FloatingTexts } from "./FloatingTexts.js";
 import { GiftTable } from "./GiftTable.js";
 import { Header } from "./Header.js";
 import { Highlights } from "./Highlights.js";
+import { IdlePrompt } from "./IdlePrompt.js";
 import { HIGHLIGHTS_Y } from "./layout.js";
 import { Leaderboard } from "./Leaderboard.js";
 import { levelOf, palette } from "./levels.js";
@@ -49,6 +50,9 @@ banner.y = ARENA_Y - 230; // final animasyonu görünsün diye arenanın üst k�
 const bars = new SpeedBars();
 const strip = new Ticker();
 
+const idle = new IdlePrompt();
+idle.y = ARENA_Y - 40;
+
 const announcement = new AnnouncementBanner();
 announcement.y = ARENA_Y + 330; // örnek kartının altında, arenanın alt kenarının üstünde
 
@@ -63,7 +67,7 @@ offline.anchor.set(0.5, 0);
 offline.position.set(WIDTH / 2, 8);
 
 app.stage.addChild(
-  new Background(), header, bars, strip, giftTable, leaderboard, world, highlights, banner, announcement, offline,
+  new Background(), header, bars, strip, giftTable, leaderboard, world, idle, highlights, banner, announcement, offline,
 );
 
 for (const team of TEAMS) {
@@ -192,5 +196,6 @@ app.ticker.add((ticker) => {
   highlights.update(dt);
   banner.update(state, now);
   strip.update(dt);
+  idle.update(state, config, dt);
   announcement.update(now);
 });
