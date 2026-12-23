@@ -13,3 +13,6 @@ export const RIGHT_BOX_X = WIDTH - 16 - SIDE_BOX.w;
 export const CENTER_W = WIDTH - 2 * (SIDE_BOX.w + 32);
 export const BARS_Y = 290;
 export const HIGHLIGHTS_Y = 1300;
+/** D1: kayan duyuru şeridi, hız çubuğunun altında (orta sütun). */
+export const TICKER_Y = 396;
+export const TICKER_H = 46;

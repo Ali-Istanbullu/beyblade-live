@@ -1,5 +1,6 @@
 import { Application, Container, Text } from "pixi.js";
 import type { GameConfig, GameState, LeaderboardEntry, Team } from "@beyblade/shared";
+import { AnnouncementBanner } from "./AnnouncementBanner.js";
 import { ARENA_R, ARENA_Y, Background } from "./Background.js";
 import { connect } from "./connection.js";
 import { FloatingTexts } from "./FloatingTexts.js";
@@ -15,6 +16,7 @@ import { ResultBanner } from "./ResultBanner.js";
 import { SpeedBars } from "./SpeedBars.js";
 import { Spinner } from "./Spinner.js";
 import { FONT, HEIGHT, WIDTH } from "./theme.js";
+import { Ticker } from "./Ticker.js";
 
 const TEAMS = ["red", "blue"] as const;
 
@@ -45,6 +47,10 @@ const banner = new ResultBanner();
 banner.y = ARENA_Y - 230; // final animasyonu görünsün diye arenanın üst kısmında
 
 const bars = new SpeedBars();
+const strip = new Ticker();
+
+const announcement = new AnnouncementBanner();
+announcement.y = ARENA_Y + 330; // örnek kartının altında, arenanın alt kenarının üstünde
 
 const leaderboard = new Leaderboard();
 const giftTable = new GiftTable();
@@ -56,7 +62,9 @@ const offline = new Text({
 offline.anchor.set(0.5, 0);
 offline.position.set(WIDTH / 2, 8);
 
-app.stage.addChild(new Background(), header, bars, giftTable, leaderboard, world, highlights, banner, offline);
+app.stage.addChild(
+  new Background(), header, bars, strip, giftTable, leaderboard, world, highlights, banner, announcement, offline,
+);
 
 for (const team of TEAMS) {
   spinners[team].onLevelUp = (level) => {
@@ -87,6 +95,12 @@ socket.on("disconnect", () => (offline.visible = true));
 socket.on("state", (s) => (state = s));
 socket.on("leaderboard", (e) => (entries = e));
 socket.on("config", (c) => (config = c));
+socket.on("presentation", (p) => {
+  // Şerit boş kalmasın: döngünün ilk turunu beklemeden listedeki ilk kayan mesajla başla.
+  const first = p.messages.find((m) => m.style === "ticker");
+  if (first && !strip.visible) strip.show(first.text);
+});
+socket.on("announce", (a) => (a.style === "ticker" ? strip.show(a.text) : announcement.show(a.text)));
 socket.on("highlight", (h) => {
   highlights.push(h);
   // V3: hediye gelince o takım hücum eder; büyük hediye, sert hücum.
@@ -177,4 +191,6 @@ app.ticker.add((ticker) => {
   giftTable.update(config);
   highlights.update(dt);
   banner.update(state, now);
+  strip.update(dt);
+  announcement.update(now);
 });
