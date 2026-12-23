@@ -39,6 +39,7 @@ Durdurmak için `Ctrl+C`.
 
 ## Test
 ```powershell
+npm run build -w @beyblade/shared
 npm test -w @beyblade/game-server
 npm test -w @beyblade/ingest
 ```
