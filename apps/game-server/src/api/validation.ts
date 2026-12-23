@@ -1,4 +1,10 @@
-import type { GameConfig, SimulatorCommand } from "@beyblade/shared";
+import {
+  ANNOUNCEMENT_MAX_COUNT,
+  ANNOUNCEMENT_MAX_LEN,
+  ROTATE_MIN_SEC,
+  type GameConfig,
+  type SimulatorCommand,
+} from "@beyblade/shared";
 
 const NUMERIC_FIELDS = [
   "baseGain",
@@ -42,4 +48,33 @@ export function validateSimulatorCommand(input: unknown): string | null {
     default:
       return "type chat, gift ya da auto olmalı";
   }
+}
+
+export function validateAnnouncement(input: unknown): string | null {
+  if (typeof input !== "object" || input === null) return "Duyuru bir nesne olmalı";
+  const m = input as Record<string, unknown>;
+  if (typeof m.text !== "string" || m.text.trim().length === 0) return "Duyuru metni boş olamaz";
+  if (m.text.length > ANNOUNCEMENT_MAX_LEN) return `Duyuru en fazla ${ANNOUNCEMENT_MAX_LEN} karakter olabilir`;
+  if (m.style !== "ticker" && m.style !== "banner") return "style ticker ya da banner olmalı";
+  return null;
+}
+
+export function validatePresentation(input: unknown): string | null {
+  if (typeof input !== "object" || input === null) return "Gövde bir nesne olmalı";
+  const p = input as Record<string, unknown>;
+  if (!Array.isArray(p.messages)) return "messages bir liste olmalı";
+  if (p.messages.length > ANNOUNCEMENT_MAX_COUNT) return `En fazla ${ANNOUNCEMENT_MAX_COUNT} duyuru olabilir`;
+  for (const [i, m] of p.messages.entries()) {
+    const error = validateAnnouncement(m);
+    if (error) return `${i + 1}. duyuru: ${error}`;
+  }
+  if (typeof p.rotateEnabled !== "boolean") return "rotateEnabled true/false olmalı";
+  if (typeof p.rotateSec !== "number" || !Number.isFinite(p.rotateSec) || p.rotateSec < ROTATE_MIN_SEC) {
+    return `rotateSec en az ${ROTATE_MIN_SEC} olmalı`;
+  }
+  const music = p.music as Record<string, unknown> | undefined;
+  if (typeof music !== "object" || music === null) return "music bir nesne olmalı";
+  if (typeof music.enabled !== "boolean") return "music.enabled true/false olmalı";
+  if (typeof music.volume !== "number" || music.volume < 0 || music.volume > 100) return "music.volume 0-100 arası olmalı";
+  return null;
 }

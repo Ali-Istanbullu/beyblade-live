@@ -2,12 +2,15 @@ import { Redis } from "ioredis";
 import {
   CONFIG_KEY,
   DEFAULT_CONFIG,
+  DEFAULT_PRESENTATION,
+  PRESENTATION_KEY,
   ROUND_SNAPSHOT_KEY,
   SIMULATOR_CHANNEL,
   roundScoreKey,
   roundUsersKey,
   type GameConfig,
   type LeaderboardEntry,
+  type PresentationSettings,
   type SimulatorCommand,
   type Team,
 } from "@beyblade/shared";
@@ -23,6 +26,15 @@ export class RedisStore {
 
   async saveConfig(config: GameConfig): Promise<void> {
     await this.redis.set(CONFIG_KEY, JSON.stringify(config));
+  }
+
+  async loadPresentation(): Promise<PresentationSettings> {
+    const raw = await this.redis.get(PRESENTATION_KEY);
+    return raw ? { ...DEFAULT_PRESENTATION, ...(JSON.parse(raw) as Partial<PresentationSettings>) } : DEFAULT_PRESENTATION;
+  }
+
+  async savePresentation(settings: PresentationSettings): Promise<void> {
+    await this.redis.set(PRESENTATION_KEY, JSON.stringify(settings));
   }
 
   async loadSnapshot(): Promise<EngineSnapshot | null> {

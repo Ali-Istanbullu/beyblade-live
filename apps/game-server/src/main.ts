@@ -9,6 +9,7 @@ import { EventLogBuffer } from "./db/EventLogBuffer.js";
 import { RoundRepository } from "./db/RoundRepository.js";
 import { env } from "./env.js";
 import { GameServer } from "./GameServer.js";
+import { Presentation } from "./Presentation.js";
 import { RedisStore } from "./store/RedisStore.js";
 import { StreamConsumer } from "./store/StreamConsumer.js";
 
@@ -56,7 +57,8 @@ const io = new SocketServer<ClientToServerEvents, ServerToClientEvents>(httpServ
 });
 
 const game = await GameServer.create(store, rounds, eventLog, io);
-app.use("/api", createRoutes(game));
+const presentation = await Presentation.create(store, io);
+app.use("/api", createRoutes(game, presentation));
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error("[api] hata:", err.message);
   res.status(500).json({ error: "Sunucu hatası" });
@@ -65,12 +67,14 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 io.on("connection", (socket) => {
   socket.emit("state", game.state());
   socket.emit("config", game.config());
+  socket.emit("presentation", presentation.settings());
   void game.leaderboard().then((entries) => socket.emit("leaderboard", entries));
 });
 
 const consumer = new StreamConsumer(streamRedis);
 await consumer.start((event) => game.handleEvent(event));
 game.start();
+presentation.start();
 
 httpServer.listen(env.port, env.host, () => {
   console.log(`[game-server] ${env.host}:${env.port} dinleniyor (REST yalnızca bu bilgisayardan)`);
@@ -83,6 +87,7 @@ async function shutdown(signal: string): Promise<void> {
   shuttingDown = true;
   console.log(`[game-server] ${signal} alındı, kapanıyor`);
   consumer.stop();
+  presentation.stop();
   await game.stop();
   await eventLog.close();
   io.close();

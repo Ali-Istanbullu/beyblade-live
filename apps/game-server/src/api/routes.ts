@@ -1,12 +1,13 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
-import type { GameConfig, SimulatorCommand } from "@beyblade/shared";
+import type { AnnouncementMessage, GameConfig, PresentationSettings, SimulatorCommand } from "@beyblade/shared";
 import type { GameServer } from "../GameServer.js";
-import { validateConfig, validateSimulatorCommand } from "./validation.js";
+import type { Presentation } from "../Presentation.js";
+import { validateAnnouncement, validateConfig, validatePresentation, validateSimulatorCommand } from "./validation.js";
 
 type AsyncHandler = (req: Request, res: Response) => Promise<void>;
 const wrap = (fn: AsyncHandler) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
 
-export function createRoutes(server: GameServer): Router {
+export function createRoutes(server: GameServer, presentation: Presentation): Router {
   const r = Router();
 
   r.get("/state", (_req, res) => {
@@ -64,6 +65,34 @@ export function createRoutes(server: GameServer): Router {
     }
     res.status(202).json({ ok: true });
   }));
+
+  r.get("/presentation", (_req, res) => {
+    res.json(presentation.settings());
+  });
+
+  r.put("/presentation", wrap(async (req, res) => {
+    const error = validatePresentation(req.body);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
+    const { messages, rotateEnabled, rotateSec, music } = req.body as PresentationSettings;
+    res.json(await presentation.update({
+      messages: messages.map((m) => ({ text: m.text.trim(), style: m.style })),
+      rotateEnabled,
+      rotateSec,
+      music: { enabled: music.enabled, volume: music.volume },
+    }));
+  }));
+
+  r.post("/announce", (req, res) => {
+    const error = validateAnnouncement(req.body);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
+    res.json(presentation.announce(req.body as AnnouncementMessage));
+  });
 
   return r;
 }

@@ -5,3 +5,4 @@ export * from "./socket.js";
 export * from "./keys.js";
 export * from "./simulator.js";
 export * from "./gifts.js";
+export * from "./presentation.js";

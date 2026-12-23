@@ -13,3 +13,6 @@ export const roundUsersKey = (roundId: string): string => `round:${roundId}:user
 
 /** M20: game-server'ın her saniye yazdığı tur durumu; çökmeden sonra buradan devam eder. */
 export const ROUND_SNAPSHOT_KEY = "round:current";
+
+/** Duyuru listesi ve müzik ayarı (PresentationSettings). */
+export const PRESENTATION_KEY = "presentation";

@@ -1,5 +1,6 @@
 import { ConfigPanel } from "./components/ConfigPanel.js";
 import { OverlayPreview } from "./components/OverlayPreview.js";
+import { PresentationPanel } from "./components/PresentationPanel.js";
 import { RoundPanel } from "./components/RoundPanel.js";
 import { SimulatorPanel } from "./components/SimulatorPanel.js";
 import { useGameSocket } from "./useGameSocket.js";
@@ -15,6 +16,7 @@ export function App() {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <main className="flex flex-1 flex-col gap-6">
           <RoundPanel state={state} leaderboard={leaderboard} connected={connected} />
+          <PresentationPanel />
           <ConfigPanel />
           <SimulatorPanel config={config} />
         </main>
